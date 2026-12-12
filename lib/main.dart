@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core/role_router.dart';
 import 'core/app_theme.dart';
+import 'core/startup_update_wrapper.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -24,7 +25,7 @@ class LoomApp extends StatelessWidget {
       title: 'Loom',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
-      home: const RoleRouter(),
+      home: const StartupUpdateWrapper(child: RoleRouter()),
     );
   }
 }

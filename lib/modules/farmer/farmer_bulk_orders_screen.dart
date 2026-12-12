@@ -93,9 +93,10 @@ class _FarmerBulkOrdersScreenState extends State<FarmerBulkOrdersScreen> {
                 final order = _bulkOrders[index];
                 final itemName = order['item_name'] ?? 'Item';
                 final unit = order['item_unit'] ?? 'kg';
-                final totalQty = order['total_quantity'];
-                final totalRevenue = order['total_revenue'];
-                //final orderCount = order['total_orders_count'];
+                final unitPrice = order['farmer_unit_price'] ?? 0;
+                final totalQty = order['total_quantity'] ?? 0;
+                final totalRevenue = order['total_revenue'] ?? 0;
+                final orderCount = order['total_orders_count'];
                 final itemId = order['item_id'];
 
                 return Card(
@@ -119,27 +120,37 @@ class _FarmerBulkOrdersScreenState extends State<FarmerBulkOrdersScreen> {
                                 color: Color(0xFF0F172A),
                               ),
                             ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 4,
+                            if (orderCount != null)
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.green.shade100,
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(
+                                  '$orderCount Orders',
+                                  style: const TextStyle(
+                                    color: Colors.green,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 12,
+                                  ),
+                                ),
                               ),
-                              decoration: BoxDecoration(
-                                color: Colors.green.shade200,
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              // child: Text(
-                              //   '$orderCount Orders',
-                              //   style: const TextStyle(
-                              //     color: Colors.green,
-                              //     fontWeight: FontWeight.bold,
-                              //     fontSize: 12,
-                              //   ),
-                              // ),
-                            ),
                           ],
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 6),
+                        Text(
+                          'Rate: Rs. $unitPrice / $unit',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.grey.shade800,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
                         Text(
                           'Total Quantity Required: $totalQty $unit',
                           style: TextStyle(
@@ -149,7 +160,7 @@ class _FarmerBulkOrdersScreenState extends State<FarmerBulkOrdersScreen> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'Total Revenue: Rs. $totalRevenue',
+                          'Total Payout: Rs. $totalRevenue',
                           style: const TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.bold,

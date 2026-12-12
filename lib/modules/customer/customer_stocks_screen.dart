@@ -32,6 +32,7 @@ class _CustomerStocksScreenState extends State<CustomerStocksScreen> {
   double _getCustomerPrice(double farmerPrice) {
     final withMarkup = farmerPrice * 1.15;
     return (withMarkup / 10).ceil() * 10.0;
+    //return withMarkup;
   }
 
   String _formatPrice(double price) {
@@ -199,6 +200,7 @@ class _CustomerStocksScreenState extends State<CustomerStocksScreen> {
                             'p_customer_id': _userId,
                             'p_stock_id': stock.id!,
                             'p_quantity': qtyToReserve,
+                            'p_unit_price': customerPrice,
                           });
 
                           if (ctx.mounted) Navigator.pop(ctx);
