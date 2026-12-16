@@ -67,7 +67,7 @@ class _CustomerCartScreenState extends State<CustomerCartScreen> {
   Future<void> _checkout() async {
     setState(() => _isCheckingOut = true);
     try {
-      await _dbService.callRpc('checkout_cart', {'p_customer_id': _userId});
+      await _dbService.callRpc('cart_checkout', {'p_customer_id': _userId});
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

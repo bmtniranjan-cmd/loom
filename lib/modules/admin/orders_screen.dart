@@ -9,6 +9,7 @@ class OrdersScreen extends StatefulWidget {
 }
 
 class _OrdersScreenState extends State<OrdersScreen> {
+  static const double _deliveryFee = 80.0;
   final DatabaseService _dbService = DatabaseService();
 
   List _orders = [];
@@ -76,14 +77,16 @@ class _OrdersScreenState extends State<OrdersScreen> {
       final first = items.first;
       final profile = first['profiles'];
 
-      double billTotal = 0;
+      double itemsSubtotal = 0;
       for (final item in items) {
         final total =
             (item['total_price'] as num?)?.toDouble() ??
             (((item['quantity'] as num?)?.toDouble() ?? 0.0) *
                 ((item['unit_price'] as num?)?.toDouble() ?? 0.0));
-        billTotal += total;
+        itemsSubtotal += total;
       }
+
+      final billTotal = itemsSubtotal + _deliveryFee;
 
       // Bill එකේ status: සියල්ල Completed නම් Completed, නැත්නම් Ready/Pending
       final allCompleted = items.every(
@@ -111,6 +114,8 @@ class _OrdersScreenState extends State<OrdersScreen> {
         ].where((s) => s.trim().isNotEmpty).join(', '),
         'createdAt': first['created_at']?.toString() ?? '',
         'status': billStatus,
+        'itemsSubtotal': itemsSubtotal,
+        'deliveryFee': _deliveryFee,
         'billTotal': billTotal,
         'items': items,
       });
@@ -273,6 +278,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
     }
   }
 
+  // එකම size එකකින් පවතින පිළිවෙළ status button
   Widget _buildStatusButton({
     required String label,
     required String currentStatus,
@@ -281,43 +287,32 @@ class _OrdersScreenState extends State<OrdersScreen> {
   }) {
     final isCurrent = currentStatus == label;
     return Expanded(
-      child: isCurrent
-          ? ElevatedButton(
-              onPressed: null, // දැනටමත් මේ status එකේ තියෙන නිසා disable වේ
-              style: ElevatedButton.styleFrom(
-                disabledBackgroundColor: activeColor,
-                disabledForegroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 10),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              ),
+      child: SizedBox(
+        height: 38,
+        child: Material(
+          color: isCurrent ? activeColor : Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+            side: BorderSide(color: activeColor, width: 1.2),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: isCurrent ? null : onPressed,
+            child: Center(
               child: Text(
-                '✓ $label',
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            )
-          : OutlinedButton(
-              onPressed: onPressed,
-              style: OutlinedButton.styleFrom(
-                foregroundColor: activeColor,
-                side: BorderSide(color: activeColor),
-                padding: const EdgeInsets.symmetric(vertical: 10),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              ),
-              child: Text(
-                label,
-                style: const TextStyle(
+                isCurrent ? '✓ $label' : label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
+                  color: isCurrent ? Colors.white : activeColor,
                 ),
               ),
             ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -377,6 +372,8 @@ class _OrdersScreenState extends State<OrdersScreen> {
                     itemBuilder: (context, index) {
                       final bill = bills[index];
                       final items = bill['items'] as List;
+                      final itemsSubtotal = (bill['itemsSubtotal'] as double);
+                      final deliveryFee = (bill['deliveryFee'] as double);
                       final billTotal = (bill['billTotal'] as double);
                       final billStatus = bill['status'].toString();
                       final badgeColor = _getStatusColor(billStatus);
@@ -397,7 +394,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                     MainAxisAlignment.spaceBetween,
                                 children: [
                                   Text(
-                                    bill['billNo'],
+                                    'Bill No : ${bill['billNo']}',
                                     style: const TextStyle(
                                       fontSize: 15,
                                       fontWeight: FontWeight.bold,
@@ -459,88 +456,138 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
                               const Divider(height: 18),
 
-                              // Bill Items List (Edit Qty පමණක් ඇත)
+                              // Bill Items List (Card tap කළ විට Edit Qty)
                               ...items.map((order) {
                                 final itemName =
                                     order['master_items']?['name'] ?? 'Item';
                                 final unit =
                                     order['master_items']?['unit'] ?? 'kg';
-                                final qty = order['quantity'] ?? 0;
-                                final unitPrice = order['unit_price'] ?? 0;
-                                final totalPrice = order['total_price'] ?? 0;
+                                final qty =
+                                    (order['quantity'] as num?)?.toDouble() ??
+                                    0.0;
+                                final unitPrice =
+                                    (order['unit_price'] as num?)?.toDouble() ??
+                                    0.0;
+                                final totalPrice =
+                                    (order['total_price'] as num?)
+                                        ?.toDouble() ??
+                                    (qty * unitPrice);
 
-                                return Container(
-                                  margin: const EdgeInsets.only(bottom: 10),
-                                  padding: const EdgeInsets.all(12),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFF8FAFC),
-                                    borderRadius: BorderRadius.circular(10),
-                                    border: Border.all(
-                                      color: const Color(0xFFE2E8F0),
+                                return InkWell(
+                                  onTap: () => _showEditQtyDialog(order),
+                                  borderRadius: BorderRadius.circular(10),
+                                  child: Container(
+                                    margin: const EdgeInsets.only(bottom: 8),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 10,
                                     ),
-                                  ),
-                                  child: Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              itemName,
-                                              style: const TextStyle(
-                                                fontSize: 15,
-                                                fontWeight: FontWeight.w600,
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFF8FAFC),
+                                      borderRadius: BorderRadius.circular(10),
+                                      border: Border.all(
+                                        color: const Color(0xFFE2E8F0),
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                itemName,
+                                                style: const TextStyle(
+                                                  fontSize: 14,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
                                               ),
-                                            ),
-                                            const SizedBox(height: 3),
-                                            Text(
-                                              'Qty: $qty $unit  ×  Rs. $unitPrice',
-                                              style: TextStyle(
-                                                fontSize: 13,
-                                                color: Colors.grey.shade800,
+                                              const SizedBox(height: 2),
+                                              Text(
+                                                'Qty: $qty $unit × Rs. $unitPrice = Rs. ${totalPrice.toStringAsFixed(2)}',
+                                                style: TextStyle(
+                                                  fontSize: 12.5,
+                                                  color: Colors.grey.shade800,
+                                                ),
                                               ),
-                                            ),
-                                            Text(
-                                              'Subtotal: Rs. $totalPrice',
-                                              style: const TextStyle(
-                                                fontSize: 13,
-                                                fontWeight: FontWeight.w600,
-                                                color: Color(0xFF0F172A),
-                                              ),
-                                            ),
-                                          ],
+                                            ],
+                                          ),
                                         ),
-                                      ),
-                                      OutlinedButton.icon(
-                                        onPressed: () =>
-                                            _showEditQtyDialog(order),
-                                        icon: const Icon(Icons.edit, size: 15),
-                                        label: const Text('Edit Qty'),
-                                      ),
-                                    ],
+                                        Icon(
+                                          Icons.edit_outlined,
+                                          size: 16,
+                                          color: Colors.grey.shade600,
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 );
                               }),
 
                               const Divider(height: 14),
 
-                              // Bill Total Row
+                              // Items Total + Delivery Charge (Rs. 80.00) + Bill Total
                               Row(
                                 mainAxisAlignment:
                                     MainAxisAlignment.spaceBetween,
                                 children: [
                                   Text(
-                                    'Items: ${items.length}',
+                                    'Items (${items.length})',
                                     style: TextStyle(
                                       fontSize: 13,
                                       color: Colors.grey.shade700,
                                     ),
                                   ),
                                   Text(
-                                    'Bill Total: Rs. ${billTotal.toStringAsFixed(2)}',
+                                    'Rs. ${itemsSubtotal.toStringAsFixed(2)}',
+                                    style: TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: Colors.grey.shade800,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 4),
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    'Delivery Charge',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      color: Colors.grey.shade700,
+                                    ),
+                                  ),
+                                  Text(
+                                    'Rs. ${deliveryFee.toStringAsFixed(2)}',
+                                    style: TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: Colors.grey.shade800,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 6),
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  const Text(
+                                    'Bill Total',
+                                    style: TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.bold,
+                                      color: Color(0xFF0F172A),
+                                    ),
+                                  ),
+                                  Text(
+                                    'Rs. ${billTotal.toStringAsFixed(2)}',
                                     style: const TextStyle(
                                       fontSize: 16,
                                       fontWeight: FontWeight.bold,

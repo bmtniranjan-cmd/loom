@@ -252,7 +252,8 @@ class _BillsScreenState extends State<BillsScreen> {
                                       MainAxisAlignment.spaceBetween,
                                   children: [
                                     Text(
-                                      bill['billNo'],
+                                      //bill['billNo'],
+                                      'Bill No : ${bill['billNo']}',
                                       style: const TextStyle(
                                         fontSize: 16,
                                         fontWeight: FontWeight.bold,

@@ -30,9 +30,10 @@ class _CustomerStocksScreenState extends State<CustomerStocksScreen> {
 
   // Farmer price + 15% -> Round up to nearest 10 (ends with 0)
   double _getCustomerPrice(double farmerPrice) {
-    final withMarkup = farmerPrice * 1.15;
-    return (withMarkup / 10).ceil() * 10.0;
-    //return withMarkup;
+    //final withMarkup = farmerPrice * 1.15;
+    //return (withMarkup / 10).ceil() * 10.0;
+    final withMarkup = farmerPrice;
+    return withMarkup;
   }
 
   String _formatPrice(double price) {
